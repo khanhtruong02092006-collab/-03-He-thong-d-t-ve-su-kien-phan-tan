@@ -1,0 +1,8 @@
+<Solution>
+  <Folder Name="/src/">
+    <Project Path="src/Shared/Shared.csproj" />
+    <Project Path="src/TicketApi/TicketApi.csproj" />
+    <Project Path="src/BookingWorker/BookingWorker.csproj" />
+    <Project Path="src/ClientWeb/ClientWeb.csproj" />
+  </Folder>
+</Solution>

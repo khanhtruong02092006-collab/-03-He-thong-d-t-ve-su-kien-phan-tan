@@ -1,0 +1,19 @@
+## .NET
+bin/
+obj/
+*.user
+*.suo
+*.cache
+*.log
+.vs/
+TestResults/
+publish/
+
+## Environment & Secrets
+.env
+*.local.json
+
+## OS & Editor
+.DS_Store
+Thumbs.db
+*.swp
