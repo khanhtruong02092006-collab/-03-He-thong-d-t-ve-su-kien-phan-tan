@@ -1,0 +1,122 @@
+<!DOCTYPE html>
+<html lang="vi">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>Hệ Thống Đặt Vé Sự Kiện Phân Tán - Đề tài 03</title>
+  <link rel="stylesheet" href="styles.css" />
+</head>
+<body>
+  <header class="topbar">
+    <div class="container topbar-inner">
+      <div>
+        <h1>🎟️ Event Ticketing Distributed System</h1>
+      </div>
+    </div>
+  </header>
+
+  <main class="container main-grid">
+    <!-- Left Column: Events & Booking Form -->
+    <section class="panel">
+      <div class="panel-header">
+        <h2>1. Danh sách sự kiện</h2>
+        <span class="hint">Chọn sự kiện để đặt vé</span>
+      </div>
+      <div id="eventsList" class="events-list">
+        <div class="empty-state">Đang tải danh sách sự kiện...</div>
+      </div>
+    </section>
+
+    <!-- Right Column: Booking Form + Live Tracking -->
+    <section class="panel">
+      <div class="panel-header">
+        <h2>2. Đặt vé & Theo dõi thời gian thực</h2>
+      </div>
+
+      <form id="bookingForm" class="booking-form">
+        <div class="form-group">
+          <label for="eventSelect">Sự kiện</label>
+          <select id="eventSelect" required></select>
+        </div>
+
+        <div class="form-row">
+          <div class="form-group">
+            <label for="userIdInput">User ID</label>
+            <input id="userIdInput" type="text" value="user-01" required placeholder="VD: user-01" />
+          </div>
+          <div class="form-group">
+            <label for="userNameInput">Họ và tên</label>
+            <input id="userNameInput" type="text" value="Nguyễn Văn An" required placeholder="VD: Nguyễn Văn An" />
+          </div>
+        </div>
+
+        <div class="form-row">
+          <div class="form-group">
+            <label for="quantityInput">Số lượng vé (1 - 20)</label>
+            <input id="quantityInput" type="number" min="1" max="20" value="2" required />
+          </div>
+          <div class="form-group">
+            <label for="correlationInput">Correlation ID (tùy chọn)</label>
+            <input id="correlationInput" type="text" placeholder="Tự động tạo nếu để trống" />
+          </div>
+        </div>
+
+        <button id="btnSubmitBooking" type="submit" class="btn btn-primary btn-full">
+          Gửi yêu cầu đặt vé (POST /bookings)
+        </button>
+      </form>
+
+      <div id="liveTracker" class="tracker hidden">
+        <div class="tracker-header">
+          <strong>Theo dõi trạng thái đơn mới nhất (Polling 1s)</strong>
+          <span id="trackerStatusBadge" class="badge badge-pending">Pending</span>
+        </div>
+        <div id="trackerDetails" class="tracker-details"></div>
+      </div>
+
+      <hr class="divider" />
+
+      <div class="panel-header">
+        <h2>3. Tra cứu trạng thái theo Booking ID</h2>
+      </div>
+      <div class="inline-search">
+        <input id="lookupBookingId" type="text" placeholder="Nhập Booking GUID..." />
+        <button id="btnLookupBooking" class="btn btn-secondary">Tra cứu</button>
+      </div>
+      <div id="lookupResult" class="lookup-result hidden"></div>
+    </section>
+
+    <!-- Bottom Full-Width: User Bookings -->
+    <section class="panel full-width">
+      <div class="panel-header">
+        <h2>4. Danh sách vé của người dùng (GET /users/{userId}/bookings)</h2>
+        <div class="inline-search compact">
+          <input id="filterUserId" type="text" value="user-01" placeholder="User ID..." />
+          <button id="btnLoadUserBookings" class="btn btn-secondary">Tải vé</button>
+        </div>
+      </div>
+      <div class="table-wrap">
+        <table>
+          <thead>
+            <tr>
+              <th>Booking ID</th>
+              <th>Sự kiện</th>
+              <th>Người đặt</th>
+              <th>SL</th>
+              <th>Trạng thái</th>
+              <th>Lý do (nếu từ chối)</th>
+              <th>Correlation ID</th>
+              <th>Thời gian</th>
+            </tr>
+          </thead>
+          <tbody id="userBookingsBody">
+            <tr><td colspan="8" class="empty-cell">Chưa có dữ liệu.</td></tr>
+          </tbody>
+        </table>
+      </div>
+    </section>
+  </main>
+
+  <script src="app.js"></script>
+</body>
+</html>
