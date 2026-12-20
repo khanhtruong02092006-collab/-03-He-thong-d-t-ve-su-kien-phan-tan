@@ -1,0 +1,112 @@
+services:
+  postgres:
+    image: postgres:17-alpine
+    container_name: ticketing-postgres
+    environment:
+      POSTGRES_DB: ${POSTGRES_DB:-event_ticketing}
+      POSTGRES_USER: ${POSTGRES_USER:-postgres}
+      POSTGRES_PASSWORD: ${POSTGRES_PASSWORD:-postgres}
+    ports:
+      - "${POSTGRES_PORT:-5432}:5432"
+    volumes:
+      - postgres_data:/var/lib/postgresql/data
+    healthcheck:
+      test: ["CMD-SHELL", "pg_isready -U ${POSTGRES_USER:-postgres} -d ${POSTGRES_DB:-event_ticketing}"]
+      interval: 5s
+      timeout: 5s
+      retries: 10
+    networks:
+      - ticketing-net
+
+  rabbitmq:
+    image: rabbitmq:4-management-alpine
+    container_name: ticketing-rabbitmq
+    environment:
+      RABBITMQ_DEFAULT_USER: ${RABBITMQ_USER:-guest}
+      RABBITMQ_DEFAULT_PASS: ${RABBITMQ_PASS:-guest}
+    ports:
+      - "${RABBITMQ_PORT:-5672}:5672"
+      - "${RABBITMQ_MGMT_PORT:-15672}:15672"
+    volumes:
+      - rabbitmq_data:/var/lib/rabbitmq
+    healthcheck:
+      test: ["CMD", "rabbitmq-diagnostics", "-q", "ping"]
+      interval: 5s
+      timeout: 5s
+      retries: 12
+    networks:
+      - ticketing-net
+
+  ticket-api:
+    build:
+      context: .
+      dockerfile: src/TicketApi/Dockerfile
+    container_name: ticketing-api
+    depends_on:
+      postgres:
+        condition: service_healthy
+      rabbitmq:
+        condition: service_healthy
+    environment:
+      ASPNETCORE_ENVIRONMENT: ${ASPNETCORE_ENVIRONMENT:-Development}
+      ASPNETCORE_URLS: http://+:8080
+      ConnectionStrings__DefaultConnection: Host=postgres;Port=5432;Database=${POSTGRES_DB:-event_ticketing};Username=${POSTGRES_USER:-postgres};Password=${POSTGRES_PASSWORD:-postgres}
+      RabbitMq__HostName: rabbitmq
+      RabbitMq__Port: 5672
+      RabbitMq__UserName: ${RABBITMQ_USER:-guest}
+      RabbitMq__Password: ${RABBITMQ_PASS:-guest}
+      RabbitMq__MaxRetries: ${RABBITMQ_MAX_RETRIES:-3}
+      RabbitMq__RetryDelayMs: ${RABBITMQ_RETRY_DELAY_MS:-5000}
+    ports:
+      - "${TICKET_API_PORT:-5001}:8080"
+    restart: unless-stopped
+    networks:
+      - ticketing-net
+
+  booking-worker:
+    build:
+      context: .
+      dockerfile: src/BookingWorker/Dockerfile
+    container_name: ticketing-worker
+    depends_on:
+      postgres:
+        condition: service_healthy
+      rabbitmq:
+        condition: service_healthy
+    environment:
+      DOTNET_ENVIRONMENT: ${DOTNET_ENVIRONMENT:-Development}
+      ConnectionStrings__DefaultConnection: Host=postgres;Port=5432;Database=${POSTGRES_DB:-event_ticketing};Username=${POSTGRES_USER:-postgres};Password=${POSTGRES_PASSWORD:-postgres}
+      RabbitMq__HostName: rabbitmq
+      RabbitMq__Port: 5672
+      RabbitMq__UserName: ${RABBITMQ_USER:-guest}
+      RabbitMq__Password: ${RABBITMQ_PASS:-guest}
+      RabbitMq__MaxRetries: ${RABBITMQ_MAX_RETRIES:-3}
+      RabbitMq__RetryDelayMs: ${RABBITMQ_RETRY_DELAY_MS:-5000}
+    restart: unless-stopped
+    networks:
+      - ticketing-net
+
+  client-web:
+    build:
+      context: .
+      dockerfile: src/ClientWeb/Dockerfile
+    container_name: ticketing-client
+    depends_on:
+      - ticket-api
+    environment:
+      ASPNETCORE_ENVIRONMENT: ${ASPNETCORE_ENVIRONMENT:-Development}
+      ASPNETCORE_URLS: http://+:8080
+      TicketApi__BaseUrl: http://ticket-api:8080
+    ports:
+      - "${CLIENT_WEB_PORT:-5000}:8080"
+    restart: unless-stopped
+    networks:
+      - ticketing-net
+
+networks:
+  ticketing-net:
+    driver: bridge
+
+volumes:
+  postgres_data:
+  rabbitmq_data:
