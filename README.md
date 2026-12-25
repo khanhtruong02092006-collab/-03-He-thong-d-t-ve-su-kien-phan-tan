@@ -112,11 +112,11 @@ Sau khi các container khởi động xong (~15–30 giây), truy cập:
 
 | Thành phần | URL | Ghi chú |
 |---|---|---|
-| **Client Web App** | http://localhost:5000 | Giao diện đặt vé & theo dõi trạng thái real-time |
-| **Ticket API** | http://localhost:5001/events | Minimal API (`GET /events`, `POST /bookings`, ...) |
-| **API Health Check** | http://localhost:5001/health | Trạng thái kết nối PostgreSQL & RabbitMQ |
-| **RabbitMQ Management** | http://localhost:15672 | Tài khoản mặc định: `guest` / `guest` |
-| **PostgreSQL** | `localhost:5432` | DB: `event_ticketing`, User/Pass: `postgres` / `postgres` |
+| **Client Web App** | [http://127.0.0.1:5000](http://127.0.0.1:5000) | Giao diện đặt vé & theo dõi trạng thái real-time |
+| **Ticket API** | [http://127.0.0.1:5001/events](http://127.0.0.1:5001/events) | Minimal API (`GET /events`, `POST /bookings`, ...) |
+| **API Health Check** | [http://127.0.0.1:5001/health](http://127.0.0.1:5001/health) | Trạng thái kết nối PostgreSQL & RabbitMQ |
+| **RabbitMQ Management** | [http://127.0.0.1:15672](http://127.0.0.1:15672) | Tài khoản mặc định: `guest` / `guest` |
+| **PostgreSQL** | `127.0.0.1:5432` | DB: `event_ticketing`, User/Pass: `postgres` / `postgres` |
 
 Dừng hệ thống:
 ```bash
@@ -135,9 +135,9 @@ docker compose up -d postgres rabbitmq
 dotnet build EventTicketing.slnx
 
 # 3. Mở 3 terminal trong VS Code và chạy từng service:
-dotnet run --project src/TicketApi --urls http://localhost:5001
+dotnet run --project src/TicketApi --urls http://127.0.0.1:5001
 dotnet run --project src/BookingWorker
-dotnet run --project src/ClientWeb --urls http://localhost:5000
+dotnet run --project src/ClientWeb --urls http://127.0.0.1:5000
 ```
 
 ---
@@ -151,22 +151,22 @@ Mở file `api-tests.http` và nhấn **Send Request** trên từng request (c�
 
 ```bash
 # 1. Kiểm tra Health
-curl http://localhost:5001/health
+curl http://127.0.0.1:5001/health
 
 # 2. Lấy danh sách sự kiện
-curl http://localhost:5001/events
+curl http://127.0.0.1:5001/events
 
 # 3. Đặt 2 vé sự kiện Đêm Nhạc Acoustic (kèm Correlation ID)
-curl -X POST http://localhost:5001/bookings \
+curl -X POST http://127.0.0.1:5001/bookings \
   -H "Content-Type: application/json" \
   -H "X-Correlation-Id: demo-curl-001" \
   -d "{\"eventId\":\"11111111-1111-1111-1111-111111111111\",\"userId\":\"user-01\",\"userName\":\"Nguyen Van An\",\"quantity\":2}"
 
 # 4. Tra cứu trạng thái đơn đặt vé (thay <BOOKING_ID>)
-curl http://localhost:5001/bookings/<BOOKING_ID>
+curl http://127.0.0.1:5001/bookings/<BOOKING_ID>
 
 # 5. Tra cứu danh sách vé của user-01
-curl http://localhost:5001/users/user-01/bookings
+curl http://127.0.0.1:5001/users/user-01/bookings
 ```
 
 ---
@@ -178,10 +178,10 @@ curl http://localhost:5001/users/user-01/bookings
    ```bash
    docker compose stop booking-worker
    ```
-2. Mở Client Web (`http://localhost:5000`) và gửi 2–3 yêu cầu đặt vé.
+2. Mở Client Web ([http://127.0.0.1:5000](http://127.0.0.1:5000)) và gửi 2–3 yêu cầu đặt vé.
 3. Quan sát:
    - `TicketApi` vẫn hoạt động bình thường, trả về `202 Accepted` với trạng thái **`Pending`**.
-   - Mở RabbitMQ Management (`http://localhost:15672` → tab **Queues**): thấy queue `booking.requests` đang giữ các message ở trạng thái **Ready** (nhờ Durable Queue + Persistent Message).
+   - Mở RabbitMQ Management ([http://127.0.0.1:15672](http://127.0.0.1:15672) → tab **Queues**): thấy queue `booking.requests` đang giữ các message ở trạng thái **Ready** (nhờ Durable Queue + Persistent Message).
 4. Bật lại `booking-worker`:
    ```bash
    docker compose start booking-worker
